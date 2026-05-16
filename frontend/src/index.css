@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Global reset & base ───────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: #060B17;
+  color: #CDE0F2;
+  font-family: "Outfit", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Custom scrollbar ──────────────────────────────────────────────────────── */
+::-webkit-scrollbar        { width: 4px; height: 4px; }
+::-webkit-scrollbar-track  { background: #0A1221; }
+::-webkit-scrollbar-thumb  { background: #213557; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #2C4470; }
+
+/* ── Selection ────────────────────────────────────────────────────────────── */
+::selection { background: rgba(56,189,248,0.25); color: #EBF4FF; }
+
+/* ── Recharts dark theme overrides ────────────────────────────────────────── */
+.recharts-wrapper         { font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.recharts-cartesian-axis-tick-value { fill: #5470A0 !important; }
+.recharts-legend-item-text { color: #7090BC !important; }
+.recharts-tooltip-wrapper  { outline: none !important; }
+
+/* ── Form elements ────────────────────────────────────────────────────────── */
+input, select, textarea {
+  background: #0D1828;
+  color: #CDE0F2;
+  border-color: #192D4A;
+  font-family: "Outfit", sans-serif;
+}
+input::placeholder, textarea::placeholder { color: #3D5888; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56,189,248,0.12);
+}
+
+/* checkbox */
+input[type="checkbox"] {
+  accent-color: #38BDF8;
+  background: #0D1828;
+}
+
+/* select arrow */
+select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%235470A0'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px !important; appearance: none; }
+
+/* ── Utility classes ──────────────────────────────────────────────────────── */
+.card {
+  background: #0A1221;
+  border: 1px solid #192D4A;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.03);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.card:hover {
+  border-color: #213557;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+.card-glow {
+  background: #0A1221;
+  border: 1px solid rgba(56,189,248,0.2);
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(56,189,248,0.1), 0 4px 20px rgba(0,0,0,0.5);
+}
+
+.metric-value {
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 600;
+  color: #67E8F9;
+  letter-spacing: -0.02em;
+}
+
+.section-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #3D5888;
+}
+
+.table-dark thead { background: #0D1828; }
+.table-dark thead th {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #3D5888;
+  padding: 10px 16px;
+  border-bottom: 1px solid #192D4A;
+}
+.table-dark tbody tr {
+  border-bottom: 1px solid #101E33;
+  transition: background 0.15s;
+}
+.table-dark tbody tr:hover { background: rgba(56,189,248,0.04); }
+.table-dark tbody td {
+  padding: 12px 16px;
+  color: #7090BC;
+  font-size: 13px;
+}
+.table-dark tbody td.td-primary { color: #CDE0F2; font-weight: 500; }
+.table-dark tbody td.td-mono    { font-family: "JetBrains Mono", monospace; font-size: 12px; }
+
+/* ── Spinner ──────────────────────────────────────────────────────────────── */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ── Animated gradient border ─────────────────────────────────────────────── */
+@keyframes borderGlow {
+  0%,100% { opacity: 0.4; }
+  50%      { opacity: 1;   }
+}
+
+/* ── Login page grid ──────────────────────────────────────────────────────── */
+@keyframes gridFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Stagger animation helpers ────────────────────────────────────────────── */
+.stagger-1 { animation-delay: 0.05s; }
+.stagger-2 { animation-delay: 0.1s;  }
+.stagger-3 { animation-delay: 0.15s; }
+.stagger-4 { animation-delay: 0.2s;  }

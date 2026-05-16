@@ -1,0 +1,30 @@
+{
+  "feature_set_version": "v1",
+  "row_count": 4821444,
+  "created_at": "2026-05-14T02:56:37.032349Z",
+  "source": "data\\processed\\m5_clean.parquet",
+  "features": [
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "lag_28",
+    "rolling_7d_mean",
+    "rolling_28d_mean",
+    "rolling_7d_std",
+    "day_of_week",
+    "week_of_year",
+    "month",
+    "year",
+    "is_weekend",
+    "days_to_holiday",
+    "days_after_holiday",
+    "snap_flag",
+    "sell_price",
+    "price_change_pct",
+    "event_name_1",
+    "event_type_1",
+    "event_name_2",
+    "event_type_2",
+    "store_sales_7d"
+  ]
+}

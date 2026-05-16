@@ -1,0 +1,23 @@
+lightgbm>=4.3.0
+prophet>=1.1.5
+statsforecast>=1.7.4
+# neuralforecast removed — requires ray which has no Windows builds (optional Phase 3+ feature)
+# vectorbt (removed) — required numpy<2.0, incompatible with Python 3.13
+# walk-forward CV is implemented in models/backtesting.py using pure numpy/pandas
+evidently>=0.4.22
+mlflow>=2.12.1
+feast>=0.50.0
+optuna>=3.6.1
+duckdb>=1.0.0
+polars>=0.20.20
+pyspark>=3.5.1
+kafka-python>=2.0.2
+prefect>=2.19.4
+great-expectations>=0.18.14
+openmeteo-requests>=1.2.0
+pytrends>=4.9.2
+holidays>=0.47
+feedparser>=6.0.11
+numpy>=2.1.0
+scipy>=1.14.0
+pandas>=2.2.2

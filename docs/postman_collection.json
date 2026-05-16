@@ -1,0 +1,659 @@
+{
+  "info": {
+    "name": "Demand-IQ API",
+    "description": "Autonomous demand forecasting and self-improving ML system. Base URL: http://localhost:8000. All protected endpoints require a Bearer JWT from POST /api/v1/auth/login. PLANNER role can read, write, and approve. ANALYST role is read-only.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "demand-iq-v1"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "JWT Bearer token — set automatically by the Login request via a test script"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    var body = pm.response.json();",
+                  "    pm.collectionVariables.set('token', body.access_token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"planner@demandiq.io\",\n  \"password\": \"secret\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            },
+            "description": "Authenticate with email + password. Returns a signed JWT valid for 24 hours. Rate-limited to 10 requests/minute per IP. The test script stores the token in the {{token}} collection variable automatically."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"access_token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\",\n  \"token_type\": \"bearer\"\n}"
+            },
+            {
+              "name": "401 Bad credentials",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"detail\": \"Could not validate credentials\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"analyst@demandiq.io\",\n  \"password\": \"secret\",\n  \"role\": \"ANALYST\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "register"]
+            },
+            "description": "Create a new user. role must be PLANNER or ANALYST. Rate-limited to 5 requests/minute per IP. Guard with an admin secret before deploying to production."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"email\": \"analyst@demandiq.io\",\n  \"role\": \"ANALYST\",\n  \"is_active\": true\n}"
+            },
+            {
+              "name": "422 Invalid role",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "body": "{\n  \"detail\": \"role must be PLANNER or ANALYST\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Forecasts",
+      "item": [
+        {
+          "name": "Get Forecasts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts?store_id=CA_1&item_id=FOODS_1_001_CA_1&horizon=28",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "forecasts"],
+              "query": [
+                {
+                  "key": "store_id",
+                  "value": "CA_1",
+                  "description": "M5 store identifier (e.g. CA_1, TX_2, WI_3)"
+                },
+                {
+                  "key": "item_id",
+                  "value": "FOODS_1_001_CA_1",
+                  "description": "M5 item identifier"
+                },
+                {
+                  "key": "horizon",
+                  "value": "28",
+                  "description": "Days ahead to forecast (1–90, default 28)"
+                }
+              ]
+            },
+            "description": "Return horizon days of forecast points for a store-item pair. PLANNER manual overrides take precedence over model forecasts on matching dates. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"item_id\": \"FOODS_1_001_CA_1\",\n  \"store_id\": \"CA_1\",\n  \"forecasts\": [\n    {\n      \"date\": \"2024-01-15\",\n      \"forecast\": 42.5,\n      \"lower_80\": 31.2,\n      \"upper_80\": 53.8,\n      \"model\": \"lightgbm_global\",\n      \"is_override\": false\n    },\n    {\n      \"date\": \"2024-01-16\",\n      \"forecast\": 38.0,\n      \"lower_80\": 28.0,\n      \"upper_80\": 48.0,\n      \"model\": \"lightgbm_global\",\n      \"is_override\": true\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Accuracy",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/forecasts/accuracy?store_id=CA_1&days=30",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "forecasts", "accuracy"],
+              "query": [
+                {
+                  "key": "store_id",
+                  "value": "CA_1",
+                  "description": "Optional — filter to a single store"
+                },
+                {
+                  "key": "item_id",
+                  "value": "",
+                  "description": "Optional — filter to a single item",
+                  "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "30",
+                  "description": "Look-back window in days (1–365, default 30)"
+                }
+              ]
+            },
+            "description": "Return MAPE and bias aggregated per store-item from agent decision history. bias = avg(mape_after - mape_before) — negative means accuracy improved after retraining. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"metrics\": [\n    {\n      \"store_id\": \"CA_1\",\n      \"item_id\": \"FOODS_1_001_CA_1\",\n      \"mape\": 0.0842,\n      \"rmse\": null,\n      \"bias\": -0.0031,\n      \"interval_coverage\": null,\n      \"n_samples\": 12\n    }\n  ],\n  \"computed_at\": \"2024-01-15T10:30:00+00:00\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Drift",
+      "item": [
+        {
+          "name": "Get Drift Alerts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/drift/alerts?resolved=false",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "drift", "alerts"],
+              "query": [
+                {
+                  "key": "store_id",
+                  "value": "CA_1",
+                  "description": "Optional filter",
+                  "disabled": true
+                },
+                {
+                  "key": "item_id",
+                  "value": "",
+                  "description": "Optional filter",
+                  "disabled": true
+                },
+                {
+                  "key": "severity",
+                  "value": "HIGH",
+                  "description": "LOW | MEDIUM | HIGH",
+                  "disabled": true
+                },
+                {
+                  "key": "resolved",
+                  "value": "false",
+                  "description": "Pass true to include resolved alerts; default false (unresolved only)"
+                }
+              ]
+            },
+            "description": "Return drift alerts filtered by store, item, severity, or resolved status. Unresolved only by default. Max 200 results, newest first. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n    \"created_at\": \"2024-01-15T10:30:00+00:00\",\n    \"store_id\": \"CA_1\",\n    \"item_id\": \"FOODS_1_001_CA_1\",\n    \"drift_type\": \"DATA_DRIFT\",\n    \"psi_score\": 0.32,\n    \"severity\": \"HIGH\",\n    \"resolved\": false,\n    \"resolved_at\": null,\n    \"agent_decision_id\": \"7fa85f64-5717-4562-b3fc-2c963f66afa9\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Get Drift Report",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/drift/report/CA_1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "drift", "report", "CA_1"]
+            },
+            "description": "Return the URL of the latest Evidently HTML drift report for a store. Reports are generated by the MonitoringNode during each Prefect tick. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"store_id\": \"CA_1\",\n  \"report_url\": \"/reports/drift/CA_1/latest.html\",\n  \"note\": \"Report generated by Evidently AI during the last monitoring cycle.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Agents",
+      "item": [
+        {
+          "name": "Get Decisions (paginated)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/agents/decisions?page=1&page_size=20",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agents", "decisions"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number (≥1, default 1)"
+                },
+                {
+                  "key": "page_size",
+                  "value": "20",
+                  "description": "Items per page (1–100, default 20)"
+                },
+                {
+                  "key": "node",
+                  "value": "MonitoringNode",
+                  "description": "Optional — filter by node name (MonitoringNode, DiagnosisNode, DecisionNode, TrainingNode, EvaluationNode)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Return paginated agent decision audit log, newest first. Rows are never deleted — this is a permanent immutable audit trail. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"items\": [\n    {\n      \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n      \"timestamp\": \"2024-01-15T10:30:00+00:00\",\n      \"node\": \"DiagnosisNode\",\n      \"decision\": \"RETRAIN_FULL\",\n      \"rationale\": \"High PSI score (0.32) indicates feature distribution shift consistent with promotional event not captured in training data.\",\n      \"root_cause\": \"PROMOTION_EFFECT\",\n      \"outcome\": \"COMPLETED\",\n      \"mape_before\": 0.142,\n      \"mape_after\": 0.089,\n      \"openai_tokens_used\": 487,\n      \"run_id\": \"mlflow-run-abc123\"\n    }\n  ],\n  \"total\": 247,\n  \"page\": 1,\n  \"page_size\": 20\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Circuit Breaker State",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/agents/circuit-breaker",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agents", "circuit-breaker"]
+            },
+            "description": "Return current circuit breaker state. When is_open=true, all decisions are routed to the human review queue and autonomous retraining is halted. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK — closed (normal)",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"consecutive_failures\": 0,\n  \"is_open\": false\n}"
+            },
+            {
+              "name": "200 OK — open (autonomous retraining halted)",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"consecutive_failures\": 3,\n  \"is_open\": true\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reset Circuit Breaker",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/api/v1/agents/circuit-breaker/reset",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agents", "circuit-breaker", "reset"]
+            },
+            "description": "Manually reset the circuit breaker. After reset, autonomous retraining resumes on the next Prefect monitoring cycle. PLANNER role required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"reset\",\n  \"message\": \"Circuit breaker reset. Autonomous retraining re-enabled.\"\n}"
+            },
+            {
+              "name": "403 Forbidden — ANALYST role",
+              "status": "Forbidden",
+              "code": 403,
+              "body": "{\n  \"detail\": \"PLANNER role required\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Models",
+      "item": [
+        {
+          "name": "Get Model Registry",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/models/registry",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "models", "registry"]
+            },
+            "description": "Return all registered model versions. Champion appears first, then newest-first within each model. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"models\": [\n    {\n      \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n      \"model_name\": \"lightgbm_global\",\n      \"version\": \"v3\",\n      \"is_champion\": true,\n      \"mape\": 0.0821,\n      \"rmse\": 4.32,\n      \"interval_coverage\": 0.801,\n      \"training_mode\": \"full\",\n      \"promoted_at\": \"2024-01-10T08:00:00+00:00\",\n      \"run_id\": \"mlflow-run-abc123\"\n    },\n    {\n      \"id\": \"7fa85f64-5717-4562-b3fc-2c963f66afa9\",\n      \"model_name\": \"lightgbm_global\",\n      \"version\": \"v2\",\n      \"is_champion\": false,\n      \"mape\": 0.0952,\n      \"rmse\": 5.11,\n      \"interval_coverage\": 0.779,\n      \"training_mode\": \"full\",\n      \"promoted_at\": \"2023-12-01T08:00:00+00:00\",\n      \"run_id\": \"mlflow-run-xyz456\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Rollback Model",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Champion v3 shows degraded performance on CA stores after the holiday feature rollout\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/models/lightgbm_global/rollback",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "models", "lightgbm_global", "rollback"]
+            },
+            "description": "Demote the current champion and promote the previous version for the given model name. PLANNER role required. Raises 404 if no previous (non-champion) version exists."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"rolled_back\",\n  \"model_name\": \"lightgbm_global\",\n  \"restored_version\": \"v2\",\n  \"reason\": \"Champion v3 shows degraded performance on CA stores after the holiday feature rollout\"\n}"
+            },
+            {
+              "name": "404 No previous version",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{\n  \"detail\": \"No previous version found for model 'lightgbm_global'\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Review Queue",
+      "item": [
+        {
+          "name": "List Pending Items",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/review-queue",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "review-queue"]
+            },
+            "description": "Return all PENDING human review items, newest first. PLANNER role required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n    \"created_at\": \"2024-01-15T10:30:00+00:00\",\n    \"alert_type\": \"EXTERNAL_SHOCK\",\n    \"agent_recommendation\": \"Hold retraining — sudden demand spike in TX_1 FOODS category. Recommend human review before triggering model update.\",\n    \"context\": {\n      \"store_id\": \"TX_1\",\n      \"item_id\": \"FOODS_1_055_TX_1\",\n      \"mape_current\": 0.31,\n      \"mape_baseline\": 0.09,\n      \"psi_score\": 0.61,\n      \"root_cause\": \"EXTERNAL_SHOCK\"\n    },\n    \"status\": \"PENDING\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "Approve Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Confirmed with store manager — Super Bowl promotion not in training data. Approved full retrain.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/review-queue/3fa85f64-5717-4562-b3fc-2c963f66afa6/approve",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "review-queue", "3fa85f64-5717-4562-b3fc-2c963f66afa6", "approve"]
+            },
+            "description": "Approve a pending review item. The recommended training action is scheduled as a background task immediately after approval. PLANNER role required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"approved\",\n  \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"training_scheduled\": true\n}"
+            },
+            {
+              "name": "200 Already actioned",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"APPROVED\",\n  \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"message\": \"Item already actioned\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reject Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notes\": \"Spike is a data entry error — sales team confirmed. No model change needed.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/review-queue/3fa85f64-5717-4562-b3fc-2c963f66afa6/reject",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "review-queue", "3fa85f64-5717-4562-b3fc-2c963f66afa6", "reject"]
+            },
+            "description": "Reject a pending review item. No model change is triggered. PLANNER role required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"rejected\",\n  \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Overrides",
+      "item": [
+        {
+          "name": "Create Override",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": \"FOODS_1_001_CA_1\",\n  \"store_id\": \"CA_1\",\n  \"override_date\": \"2024-02-14\",\n  \"override_value\": 95.0,\n  \"reason\": \"PROMO_NOT_IN_DATA\",\n  \"notes\": \"Valentine's Day promotion confirmed by marketing — model has no promo flag for this date.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/overrides",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "overrides"]
+            },
+            "description": "Submit a manual forecast override for a specific date. The model's forecast for that date is captured at submission time for retrospective accuracy comparison. PLANNER role required. Valid reasons: PROMO_NOT_IN_DATA | LOCAL_KNOWLEDGE | SUPPLY_CONSTRAINT | OTHER."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n  \"item_id\": \"FOODS_1_001_CA_1\",\n  \"store_id\": \"CA_1\",\n  \"override_date\": \"2024-02-14\",\n  \"model_forecast\": 42.5,\n  \"override_value\": 95.0,\n  \"reason\": \"PROMO_NOT_IN_DATA\",\n  \"notes\": \"Valentine's Day promotion confirmed by marketing — model has no promo flag for this date.\",\n  \"created_at\": \"2024-01-15T10:30:00+00:00\"\n}"
+            },
+            {
+              "name": "422 Invalid reason",
+              "status": "Unprocessable Entity",
+              "code": 422,
+              "body": "{\n  \"detail\": \"reason must be one of: LOCAL_KNOWLEDGE, OTHER, PROMO_NOT_IN_DATA, SUPPLY_CONSTRAINT\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "List Overrides",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/overrides",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "overrides"],
+              "query": [
+                {
+                  "key": "store_id",
+                  "value": "CA_1",
+                  "description": "Optional filter by store",
+                  "disabled": true
+                },
+                {
+                  "key": "item_id",
+                  "value": "FOODS_1_001_CA_1",
+                  "description": "Optional filter by item",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "List forecast overrides, optionally filtered by store or item. Returns newest first, max 500 results. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"3fa85f64-5717-4562-b3fc-2c963f66afa6\",\n    \"item_id\": \"FOODS_1_001_CA_1\",\n    \"store_id\": \"CA_1\",\n    \"override_date\": \"2024-02-14\",\n    \"model_forecast\": 42.5,\n    \"override_value\": 95.0,\n    \"reason\": \"PROMO_NOT_IN_DATA\",\n    \"notes\": \"Valentine's Day promotion confirmed by marketing.\",\n    \"created_at\": \"2024-01-15T10:30:00+00:00\"\n  }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "KPIs",
+      "item": [
+        {
+          "name": "Get KPIs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/api/v1/kpis?period=30d",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "kpis"],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30d",
+                  "description": "Look-back window: 7d | 14d | 30d | 60d | 90d (default 30d)"
+                }
+              ]
+            },
+            "description": "Return operational KPIs for the look-back period. Aggregates across agent_decisions, drift_alerts, forecast_overrides, and human_review_queue. Requires ANALYST or PLANNER role."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"period\": \"30d\",\n  \"window\": {\n    \"start\": \"2023-12-16T10:30:00+00:00\",\n    \"end\": \"2024-01-15T10:30:00+00:00\"\n  },\n  \"mape_avg\": 0.0921,\n  \"mape_by_store\": {\n    \"CA_1\": 0.0842,\n    \"CA_2\": 0.0967,\n    \"TX_1\": 0.1103\n  },\n  \"agent_decisions\": 247,\n  \"models_retrained\": 18,\n  \"human_review_routed\": 4,\n  \"drift_events\": 31,\n  \"overrides_applied\": 9,\n  \"review_queue\": {\n    \"total\": 4,\n    \"approved\": 3,\n    \"rejected\": 0,\n    \"pending\": 1\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness probe. Returns 200 with current UTC timestamp. No authentication required."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"ok\",\n  \"ts\": \"2024-01-15T10:30:00.123456+00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "WebSocket — Agent Events (connection instructions)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/ws/agent-events?token={{token}}",
+              "host": ["{{base_url}}"],
+              "path": ["ws", "agent-events"],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "description": "JWT Bearer token — WebSocket protocol does not support Authorization headers"
+                }
+              ]
+            },
+            "description": "NOTE: This entry documents the WebSocket endpoint for reference. Postman supports WebSocket connections via New → WebSocket Request. Connect to: ws://localhost:8000/ws/agent-events?token=<jwt>\n\nThe connection is one-directional (server → client). Events are published by agent nodes via Redis and forwarded to all connected clients.\n\nEvent schema:\n{\n  \"event_type\": \"DRIFT_DETECTED | DIAGNOSIS_COMPLETE | RETRAINING_STARTED | MODEL_PROMOTED | HUMAN_REVIEW_REQUIRED | CIRCUIT_BREAKER_OPEN\",\n  \"timestamp\": \"2024-01-15T10:30:00Z\",\n  \"severity\": \"INFO | WARNING | CRITICAL\",\n  \"message\": \"Human-readable description\",\n  \"payload\": {}\n}\n\nClose code 1008 (Policy Violation) is returned on auth failure."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

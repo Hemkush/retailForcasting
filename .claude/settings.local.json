@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c ' *)",
+      "Bash(.\\\\venv313\\\\Scripts\\\\python.exe -c \"import duckdb; print\\('duckdb', duckdb.__version__\\)\")",
+      "Bash(.venv313Scriptspython.exe -c ' *)",
+      "PowerShell(cd \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\\\\backend\"; $files = @\\('models/baseline.py','models/lightgbm_global.py','models/prophet_local.py','models/registry.py','models/backtesting.py','models/train.py'\\); $allOk = $true; foreach \\($f in $files\\) { $result = .\\\\venv313\\\\Scripts\\\\python.exe -c \"import ast; ast.parse\\(open\\('$f'\\).read\\(\\)\\); print\\('  OK  $f'\\)\" 2>&1; if \\($LASTEXITCODE -ne 0\\) { Write-Host \"  FAIL $f $result\"; $allOk = $false } else { Write-Host $result } }; if \\($allOk\\) { Write-Host 'All syntax OK' } else { Write-Host 'ERRORS FOUND' })",
+      "PowerShell(cd \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\\\\backend\"; $files = @\\('models/baseline.py','models/lightgbm_global.py','models/prophet_local.py','models/registry.py','models/backtesting.py','models/train.py'\\); $allOk = $true; foreach \\($f in $files\\) { $result = .\\\\venv313\\\\Scripts\\\\python.exe -c \"import ast; ast.parse\\(open\\('$f', encoding='utf-8'\\).read\\(\\)\\); print\\('  OK  $f'\\)\" 2>&1; if \\($LASTEXITCODE -ne 0\\) { Write-Host \"  FAIL $f : $result\"; $allOk = $false } else { Write-Host $result } }; if \\($allOk\\) { Write-Host 'All syntax OK' } else { Write-Host 'ERRORS FOUND' })"
+    ]
+  }
+}

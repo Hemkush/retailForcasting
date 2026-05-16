@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash('venv313\\\\Scripts\\\\python.exe' -c ' *)",
+      "Bash(Get-Content \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\\\\backend\\\\.env\")",
+      "Bash(Select-String \"OPENAI_API_KEY\")",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\\\\frontend\\\\src\\\\pages\" -File)",
+      "Bash(Select-Object Name)",
+      "Bash(python -c ' *)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\" -Recurse -Directory)",
+      "Bash(Select-Object -First 20)",
+      "Bash(Format-Table FullName)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\" -Recurse -Name)",
+      "PowerShell(head -150)",
+      "Bash(python -m alembic upgrade head)",
+      "Bash(python seeds/demo_data.py)",
+      "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\" -Recurse -Force)",
+      "Bash(Select-Object FullName)",
+      "Bash(Sort-Object FullName)",
+      "Bash(Test-Path \"c:\\\\Users\\\\kushw\\\\Downloads\\\\CodingProjects\\\\retailForcasting\\\\.env.example\")",
+      "Bash(pandoc --version)"
+    ]
+  }
+}
